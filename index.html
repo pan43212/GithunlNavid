@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Lector EPUB</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<script src="https://unpkg.com/jszip/dist/jszip.min.js"></script>
+<script src="https://unpkg.com/epubjs/dist/epub.min.js"></script>
+
+<style>
+:root{
+  --bg:#f6f6f8;
+  --text:#222;
+  --bar:#f3e8ff;
+  --btn:#c084fc;
+  --btn-text:#fff;
+}
+body.night{
+  --bg:#1f1b24;
+  --text:#f2f2f2;
+  --bar:#2a2235;
+}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:sans-serif;
+  overflow:hidden;
+}
+#viewer{
+  width:100%;
+  height:100vh;
+}
+#bar{
+  position:fixed;
+  bottom:0;
+  width:100%;
+  background:var(--bar);
+  display:flex;
+  justify-content:space-around;
+  padding:10px;
+  transition:transform .3s;
+}
+#bar.hidden{
+  transform:translateY(100%);
+}
+button{
+  background:var(--btn);
+  color:var(--btn-text);
+  border:none;
+  padding:10px 14px;
+  border-radius:20px;
+  font-size:14px;
+}
+#toggleBar{
+  position:fixed;
+  top:50%;
+  right:6px;
+  background:rgba(192,132,252,.35);
+  border:none;
+  width:26px;
+  height:50px;
+  border-radius:20px;
+  z-index:10;
+}
+#progress{
+  position:fixed;
+  top:10px;
+  left:50%;
+  transform:translateX(-50%);
+  font-size:12px;
+  opacity:.7;
+}
+#preview{
+  position:fixed;
+  inset:0;
+  background:#000;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
+  z-index:20;
+}
+#preview img{
+  max-width:80%;
+  border-radius:20px;
+}
+#preview button{
+  margin-top:20px;
+}
+</style>
+</head>
+
+<body>
+
+<div id="preview">
+  <img src="preview.jpg">
+  <button onclick="startReading()">Comenzar lectura</button>
+</div>
+
+<div id="progress"></div>
+<button id="toggleBar" onclick="toggleBar()"></button>
+<div id="viewer"></div>
+
+<div id="bar">
+  <button onclick="prev()">◀</button>
+  <button onclick="toggleNight()">🌙</button>
+  <button onclick="next()">▶</button>
+</div>
+
+<script>
+let book, rendition;
+let startX = 0;
+
+function startReading(){
+  document.getElementById("preview").style.display="none";
+
+  book = ePub("libro.epub");
+  rendition = book.renderTo("viewer",{width:"100%",height:"100%"});
+
+  const saved = localStorage.getItem("epub-cfi");
+  rendition.display(saved || undefined);
+
+  rendition.on("relocated",loc=>{
+    localStorage.setItem("epub-cfi",loc.start.cfi);
+    document.getElementById("progress").textContent =
+      Math.round(loc.start.percentage*100)+"%";
+  });
+}
+
+function next(){ rendition.next(); }
+function prev(){ rendition.prev(); }
+
+function toggleNight(){
+  document.body.classList.toggle("night");
+}
+
+function toggleBar(){
+  document.getElementById("bar").classList.toggle("hidden");
+}
+
+/* ==== GESTOS EN TODA LA PANTALLA ==== */
+document.addEventListener("touchstart",e=>{
+  startX = e.touches[0].clientX;
+},{passive:true});
+
+document.addEventListener("touchend",e=>{
+  const endX = e.changedTouches[0].clientX;
+  const diff = endX - startX;
+
+  if(Math.abs(diff) > 60){
+    diff < 0 ? next() : prev();
+  }
+},{passive:true});
+</script>
+
+</body>
+</html>
